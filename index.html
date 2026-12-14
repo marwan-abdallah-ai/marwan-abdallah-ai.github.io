@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Academy Rotations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a planning board. Graduates down the side, the three rotation windows across, a drawer to edit one person. */
+:root{
+  --bg:#f5f7fa; --surface:#ffffff; --surface-2:#eef1f6; --line:#dbe1ea;
+  --ink:#16202e; --ink-2:#4b5668; --ink-3:#7a8597;
+  --accent:#1f5fd1; --accent-ink:#ffffff;
+  --r1:#e2734e; --r2:#3f9a5c; --r3:#d39a12;
+  --warn:#b45309; --warn-bg:#fdf1de; --bad:#b42318;
+  --f-display:"Plus Jakarta Sans",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --shadow:0 12px 40px rgba(16,28,48,.18);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0f141c; --surface:#171e29; --surface-2:#1e2734; --line:#2a3544;
+  --ink:#e8edf4; --ink-2:#a9b4c4; --ink-3:#7c889a;
+  --accent:#6b9cff; --accent-ink:#0b1220;
+  --r1:#f08a66; --r2:#5cc07a; --r3:#e8b53a;
+  --warn:#f1b45a; --warn-bg:#3a2a12; --bad:#ff7a6b;
+  --shadow:0 12px 40px rgba(0,0,0,.5);
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f141c; --surface:#171e29; --surface-2:#1e2734; --line:#2a3544;
+  --ink:#e8edf4; --ink-2:#a9b4c4; --ink-3:#7c889a;
+  --accent:#6b9cff; --accent-ink:#0b1220;
+  --r1:#f08a66; --r2:#5cc07a; --r3:#e8b53a;
+  --warn:#f1b45a; --warn-bg:#3a2a12; --bad:#ff7a6b;
+  --shadow:0 12px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:light}
+img{max-width:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,34px);font-weight:800;letter-spacing:-.02em}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+.sub{color:var(--ink-2);max-width:62ch;margin:6px 0 0}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.leg i{width:10px;height:10px;border-radius:3px;display:block}
+.leg b{font-family:var(--f-display);font-size:13px}
+.leg span{font-family:var(--f-mono);font-size:12px;color:var(--ink-2)}
+
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{display:flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--ink-2);cursor:default}
+.stat strong{font-family:var(--f-display);font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+button.stat{cursor:pointer;font:inherit}
+button.stat.warn strong{color:var(--warn)}
+button.stat[aria-pressed="true"]{background:var(--warn-bg);border-color:var(--warn)}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tabs{display:flex;background:var(--surface-2);border-radius:10px;padding:3px}
+.tabs button{border:0;background:transparent;color:var(--ink-2);font:600 13px var(--f-body);padding:7px 14px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+input[type=search]{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:220px;max-width:100%}
+.btn{font:600 13px var(--f-body);border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Matrix */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.matrix{display:grid;grid-template-columns:minmax(230px,1.1fr) repeat(3,minmax(220px,1fr));min-width:920px}
+.mh{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-2);position:relative}
+.mh .t{font-family:var(--f-display);font-weight:700;font-size:13px}
+.mh .w{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-3)}
+.mh[data-r]::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--rc)}
+.row{display:contents}
+.cell{padding:14px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:inherit;background:transparent;border-top:0;border-right:0;cursor:pointer;min-width:0}
+.cell:hover{background:color-mix(in srgb,var(--rc,var(--accent)) 7%,transparent)}
+.who{border-left:0}
+.who .n{font-family:var(--f-display);font-weight:700;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.note{font-size:12px;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:4px 8px}
+.interest{font-size:12.5px;color:var(--ink-2)}
+.interest b{color:var(--ink-3);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+.area{font-weight:600;font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
+.area::before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--rc);margin-top:6px}
+.area span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lead{font-size:12.5px;color:var(--ink-2)}
+.lead b{color:var(--ink);font-weight:600}
+.obj{font-size:12px;color:var(--ink-3)}
+.flags{display:flex;flex-wrap:wrap;gap:5px}
+.flag{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:1px 6px}
+.empty-cell{color:var(--ink-3);font-size:12.5px;font-style:italic}
+.meta{font-size:11px;color:var(--ink-3)}
+
+/* By lead */
+.leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.lcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.lcard h3{font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lcard h3 small{font:500 12px var(--f-body);color:var(--ink-3)}
+.lline{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surface-2);border:0;text-align:left;color:inherit;font-family:inherit;cursor:pointer}
+.lline:hover{outline:1px solid var(--line)}
+.rpill{font:500 11px var(--f-mono);padding:1px 6px;border-radius:4px;color:#fff;background:var(--rc);white-space:nowrap}
+.lline .g{font-weight:600}
+.lline .a{grid-column:2;color:var(--ink-2);font-size:12px}
+
+.state{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:36px 20px;text-align:center;color:var(--ink-2);display:flex;flex-direction:column;gap:10px;align-items:center}
+.state h3{font-size:17px;color:var(--ink)}
+
+/* Drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,16,28,.38);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:21;box-shadow:var(--shadow);display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
+.dbody{overflow-y:auto;padding:18px 20px 30px;display:flex;flex-direction:column;gap:18px}
+.fgroup{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative;overflow:hidden}
+.fgroup[data-r]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rc)}
+.fgroup h3{font-size:14px;display:flex;gap:8px;align-items:baseline}
+.fgroup h3 small{font:500 12px var(--f-mono);color:var(--ink-3)}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+label .hint{font-weight:400;color:var(--ink-3)}
+.field{font:14px var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;resize:vertical}
+.field:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.field[readonly]{opacity:.8}
+.savestate{font-size:12px;color:var(--ink-3);min-height:18px}
+.dfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;z-index:30;max-width:calc(100% - 32px)}
+.ro{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:8px 12px}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">MEAS CoE · Graduate academy</div>
+      <h1>Academy Rotations</h1>
+      <p class="sub">Who rotates where, who leads them, and what each rotation should teach. Click any card to edit it. Changes are saved in this browser on this computer only. Use Export to Excel to share your updates.</p>
+    </div>
+    <div class="legend" id="legend"></div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-matrix" aria-selected="true">By graduate</button>
+      <button role="tab" id="tab-leads" aria-selected="false">By rotation lead</button>
+    </div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search name, lead, area…" aria-label="Search">
+      <button class="btn primary" id="add">Add graduate</button>
+      <button class="btn" id="export">Export to Excel</button>
+      <button class="btn" id="reset">Reset to original</button>
+    </div>
+  </div>
+
+  <main id="main"></main>
+  <div class="ro" id="ro" hidden>You can view this board, but your access doesn't allow editing. </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Edit graduate"></aside>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const ROT=[
+  {k:'r1',label:'Rotation 1',when:'Jan – Feb',c:'var(--r1)'},
+  {k:'r2',label:'Rotation 2',when:'Mar – May',c:'var(--r2)'},
+  {k:'r3',label:'Rotation 3',when:'Jun – Aug',c:'var(--r3)'}
+];
+const $=id=>document.getElementById(id);
+function h(tag,attrs,...kids){const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){if(v==null||v===false)continue;
+    if(k==='class')e.className=v;else if(k==='style')e.setAttribute('style',v);else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='text')e.textContent=v;else e.setAttribute(k,v===true?'':v);}
+  for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)));}
+  return e;}
+
+let db=null,user=null,me=null,canWrite=true,loaded=false,stale=false;
+let grads=new Map(),names={};
+let view='matrix',q='',gapsOnly=false,openId=null;
+
+/* legend */
+ROT.forEach(r=>$('legend').append(h('div',{class:'leg'},h('i',{style:'background:'+r.c}),h('b',{text:r.label}),h('span',{text:r.when}))));
+
+/* helpers */
+const S=v=>(typeof v==='string'?v:'').trim();
+function rot(g,k){return (g.rotations&&g.rotations[k])||{};}
+function splitLeads(s){return S(s).replace(/\([^)]*\)/g,'').split(/[,/&]|\band\b/i).map(x=>x.replace(/[?\-–]/g,'').trim()).filter(Boolean);}
+function gaps(g){const out=[];ROT.forEach(r=>{const x=rot(g,r.k);
+  if(!S(x.area))out.push({k:r.k,t:'No placement'});
+  if(!S(x.lead))out.push({k:r.k,t:'No lead'});else if(S(x.lead).includes('?'))out.push({k:r.k,t:'Lead unconfirmed'});
+  if(!S(x.objectives))out.push({k:r.k,t:'No objectives'});});return out;}
+function countObj(s){const lines=S(s).split(/\n|(?=\b\d\.\s)/).map(x=>x.trim()).filter(Boolean);return lines.length;}
+function sorted(){return [...grads.entries()].sort((a,b)=>(a[1].order??999)-(b[1].order??999)||S(a[1].name).localeCompare(S(b[1].name)));}
+function matches(g){if(!q)return true;const hay=[g.name,g.certs,g.interests,g.availability,g.notes,...ROT.flatMap(r=>[rot(g,r.k).area,rot(g,r.k).lead,rot(g,r.k).objectives])].map(S).join(' ').toLowerCase();return hay.includes(q);}
+function ago(t){if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';return Math.floor(s/86400)+' d ago';}
+function editedLine(g){if(!g.updatedAt)return null;const who=g.updatedBy&&names[g.updatedBy];return 'Edited '+ago(g.updatedAt)+(who?' by '+who:'');}
+async function resolveNames(){if(!user||!user.profiles)return;const ids=[...new Set([...grads.values()].map(g=>g.updatedBy).filter(Boolean))].filter(id=>!(id in names));if(!ids.length)return;
+  try{const ps=await user.profiles(ids);ids.forEach(id=>{names[id]=(ps&&ps[id]&&ps[id].name)||'';});render();}catch(e){}}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200);}
+
+/* render */
+function renderStats(){const el=$('stats');el.replaceChildren();
+  const all=[...grads.values()];const gapN=all.reduce((n,g)=>n+gaps(g).length,0);
+  const leads=new Set(all.flatMap(g=>ROT.flatMap(r=>splitLeads(rot(g,r.k).lead))));
+  const away=all.filter(g=>S(g.availability)).length;
+  el.append(h('div',{class:'stat'},h('strong',{text:all.length}),'graduates'),
+    h('div',{class:'stat'},h('strong',{text:leads.size}),'rotation leads'),
+    h('div',{class:'stat'},h('strong',{text:away}),'with leave or travel noted'),
+    h('button',{class:'stat warn','aria-pressed':String(gapsOnly),title:'Show only graduates with open items',onclick:()=>{gapsOnly=!gapsOnly;render();}},h('strong',{text:gapN}),gapsOnly?'open items · showing only these':'open items to fill in'));
+}
+function render(){
+  renderStats();
+  $('tab-matrix').setAttribute('aria-selected',view==='matrix');$('tab-leads').setAttribute('aria-selected',view==='leads');
+  $('add').disabled=!canWrite||!db;$('ro').hidden=canWrite;
+  const main=$('main');main.replaceChildren();
+  if(!db&&loaded){main.append(h('div',{class:'state'},h('h3',{text:'The shared board isn’t available here'}),h('p',{text:'Open this page on claude.ai while signed in to see and edit the team’s rotation plan.'})));return;}
+  if(!loaded){main.append(h('div',{class:'state'},h('h3',{text:stale?'Can’t reach the shared board yet':'Loading the rotation plan…'}),h('p',{text:stale?'Check your connection. The board will fill in as soon as it connects.':'Graduates, their three rotations and rotation leads will appear here.'})));return;}
+  let list=sorted().filter(([,g])=>matches(g));if(gapsOnly)list=list.filter(([,g])=>gaps(g).length);
+  if(!grads.size){main.append(h('div',{class:'state'},h('h3',{text:'No graduates on the board yet'}),h('p',{text:'Add the first graduate, then fill in their three rotations, leads and learning objectives.'}),canWrite?h('button',{class:'btn primary',onclick:addGrad},'Add graduate'):null));return;}
+  if(!list.length){main.append(h('div',{class:'state'},h('h3',{text:'Nothing matches'}),h('p',{text:'Clear the search or the open-items filter to see everyone.'})));return;}
+  view==='matrix'?renderMatrix(main,list):renderLeads(main,list);
+}
+function renderMatrix(main,list){
+  const m=h('div',{class:'matrix',role:'table'});
+  m.append(h('div',{class:'mh'},h('div',{class:'t',text:'Graduate'}),h('div',{class:'w',text:'Certifications · interests'})));
+  ROT.forEach(r=>m.append(h('div',{class:'mh','data-r':r.k,style:'--rc:'+r.c},h('div',{class:'t',text:r.label}),h('div',{class:'w',text:r.when}))));
+  list.forEach(([id,g])=>{
+    const certs=S(g.certs).split(/\n|;/).map(s=>s.trim()).filter(Boolean);
+    m.append(h('button',{class:'cell who',onclick:()=>openEditor(id)},
+      h('div',{class:'n',text:S(g.name)||'Unnamed'}),
+      certs.length?h('div',{class:'tags'},certs.map(c=>h('span',{class:'tag',text:c}))):null,
+      S(g.interests)?h('div',{class:'interest'},h('b',{text:'Interests'}),S(g.interests)):null,
+      S(g.availability)?h('div',{class:'note',text:S(g.availability)}):null,
+      editedLine(g)?h('div',{class:'meta',text:editedLine(g)}):null));
+    ROT.forEach(r=>{const x=rot(g,r.k);const gp=gaps(g).filter(z=>z.k===r.k);
+      const leads=splitLeads(x.lead);
+      m.append(h('button',{class:'cell',style:'--rc:'+r.c,onclick:()=>openEditor(id,r.k),'aria-label':(S(g.name)||'Graduate')+', '+r.label},
+        S(x.area)?h('div',{class:'area'},h('span',{text:S(x.area)})):h('div',{class:'empty-cell',text:'Placement not set'}),
+        S(x.lead)?h('div',{class:'lead'},'Lead ',h('b',{text:leads.join(', ')||S(x.lead)})):null,
+        S(x.objectives)?h('div',{class:'obj',text:countObj(x.objectives)+' learning objective'+(countObj(x.objectives)===1?'':'s')}):null,
+        gp.length?h('div',{class:'flags'},gp.map(z=>h('span',{class:'flag',text:z.t}))):null));});
+  });
+  main.append(h('div',{class:'scroll'},m));
+}
+function renderLeads(main,list){
+  const by=new Map();
+  list.forEach(([id,g])=>ROT.forEach(r=>{const x=rot(g,r.k);const ls=splitLeads(x.lead);(ls.length?ls:['Unassigned']).forEach(l=>{if(!by.has(l))by.set(l,[]);by.get(l).push({id,g,r,x});});}));
+  const keys=[...by.keys()].sort((a,b)=>a==='Unassigned'?1:b==='Unassigned'?-1:by.get(b).length-by.get(a).length||a.localeCompare(b));
+  const wrap=h('div',{class:'leads'});
+  keys.forEach(l=>{const items=by.get(l).sort((a,b)=>a.r.k.localeCompare(b.r.k));
+    wrap.append(h('div',{class:'lcard'},h('h3',{},h('span',{text:l}),h('small',{text:items.length+' rotation'+(items.length===1?'':'s')})),
+      items.map(it=>h('button',{class:'lline',style:'--rc:'+it.r.c,onclick:()=>openEditor(it.id,it.r.k)},
+        h('span',{class:'rpill',text:'R'+it.r.k.slice(1)+' · '+it.r.when.replace(/\s/g,'')}),h('span',{class:'g',text:S(it.g.name)||'Unnamed'}),
+        h('span',{class:'a',text:S(it.x.area)||'Placement not set'})))));});
+  main.append(wrap);
+}
+
+/* editor */
+const pending={},timers={},chains={};
+function setPath(o,path,v){const p=path.split('.');let c=o;p.slice(0,-1).forEach(k=>{c[k]=c[k]||{};c=c[k];});c[p[p.length-1]]=v;return o;}
+function getPath(o,path){return path.split('.').reduce((c,k)=>c&&c[k],o);}
+function merge(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])){a[k]=merge(a[k]||{},b[k]);}else a[k]=b[k];}return a;}
+function queue(id,path,v){pending[id]=setPath(pending[id]||{},path,v);setSave('Saving…');clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),650);}
+function flush(id){clearTimeout(timers[id]);const patch=pending[id];if(!patch)return;delete pending[id];
+  patch.updatedAt=Date.now();if(me)patch.updatedBy=me;
+  chains[id]=(chains[id]||Promise.resolve()).then(()=>db.doc('graduates/'+id).update(patch)).then(()=>{if(openId===id)setSave('Saved · everyone sees this now');})
+    .catch(e=>{if(e&&e.code==='invalid_argument'&&!grads.has(id)){setSave('');return;}
+      if(e&&e.code==='invalid_argument'){canWrite=false;render();toast('Your access doesn’t allow editing this board.');}else toast('Couldn’t save that change. Check your connection and try again.');setSave('Not saved');});}
+function setSave(t){const s=document.querySelector('#drawer .savestate');if(s)s.textContent=t;}
+function field(id,g,path,label,opts={}){const val=S(getPath(g,path));
+  const f=h(opts.multi?'textarea':'input',{class:'field',id:'f-'+path.replace(/\./g,'-'),'data-path':path,rows:opts.rows||3,placeholder:opts.ph||'',readonly:!canWrite});
+  f.value=val;f.addEventListener('input',()=>queue(id,path,f.value));f.addEventListener('blur',()=>flush(id));
+  return h('label',{for:f.id},h('span',{},label,opts.hint?h('span',{class:'hint',text:' · '+opts.hint}):null),f);}
+function openEditor(id,focusRot){const g=grads.get(id);if(!g)return;openId=id;const d=$('drawer');d.replaceChildren();
+  let confirmDel=false,delT;
+  const del=h('button',{class:'btn danger',disabled:!canWrite,onclick:async()=>{if(!confirmDel){confirmDel=true;del.textContent='Click again to remove';delT=setTimeout(()=>{confirmDel=false;del.textContent='Remove graduate';},4000);return;}
+    clearTimeout(delT);clearTimeout(timers[id]);delete pending[id];closeEditor();try{await db.doc('graduates/'+id).delete();toast((S(g.name)||'Graduate')+' removed');}catch(e){toast('Couldn’t remove. Check your access and try again.');}}},'Remove graduate');
+  d.append(h('div',{class:'dhead'},h('div',{},h('div',{class:'eyebrow',text:'Graduate'}),h('h2',{style:'font-size:20px',id:'d-title',text:S(g.name)||'Unnamed'})),h('button',{class:'btn',onclick:closeEditor},'Done')),
+    h('div',{class:'dbody'},
+      h('div',{class:'fgroup'},h('h3',{text:'Profile'}),
+        field(id,g,'name','Name'),
+        field(id,g,'certs','Certifications',{multi:1,rows:3,hint:'one per line',ph:'Private cloud consultant certification'}),
+        field(id,g,'interests','Interests',{multi:1,rows:2}),
+        field(id,g,'availability','Leave and travel',{multi:1,rows:2,ph:'e.g. Leave 11–22 Jan'}),
+        field(id,g,'notes','Manager notes',{multi:1,rows:3,ph:'Progress, feedback, follow-ups'})),
+      ROT.map(r=>h('div',{class:'fgroup','data-r':r.k,id:'grp-'+r.k,style:'--rc:'+r.c},h('h3',{},r.label,h('small',{text:r.when})),
+        field(id,g,'rotations.'+r.k+'.area','Placement',{multi:1,rows:2,ph:'Team, customer or track'}),
+        field(id,g,'rotations.'+r.k+'.lead','Rotation lead',{ph:'e.g. Rui / Parvez'}),
+        field(id,g,'rotations.'+r.k+'.objectives','Learning objectives',{multi:1,rows:4,hint:'one per line'}))),
+      h('div',{class:'dfoot'},h('div',{class:'savestate',text:editedLine(g)||''}),del)));
+  $('scrim').hidden=false;d.hidden=false;
+  const target=focusRot?document.getElementById('grp-'+focusRot):null;
+  if(target)target.scrollIntoView({block:'start'});
+  const first=target?target.querySelector('.field'):d.querySelector('.field');if(first&&canWrite)first.focus({preventScroll:true});
+}
+function closeEditor(){if(openId)flush(openId);openId=null;$('drawer').hidden=true;$('scrim').hidden=true;}
+function syncEditor(){if(!openId)return;const g=grads.get(openId);if(!g){closeEditor();toast('That graduate was removed by someone else.');return;}
+  document.querySelectorAll('#drawer .field').forEach(f=>{if(f===document.activeElement)return;if(pending[openId]&&getPath(pending[openId],f.dataset.path)!==undefined)return;const v=S(getPath(g,f.dataset.path));if(f.value!==v)f.value=v;});
+  const t=$('d-title');if(t)t.textContent=S(g.name)||'Unnamed';}
+$('scrim').addEventListener('click',closeEditor);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeEditor();});
+
+async function addGrad(){if(!db||!canWrite)return;const order=Math.max(0,...[...grads.values()].map(g=>g.order||0))+1;
+  const ref=db.collection('graduates').doc();const body={name:'New graduate',order,certs:'',interests:'',availability:'',notes:'',rotations:{r1:{area:'',lead:'',objectives:''},r2:{area:'',lead:'',objectives:''},r3:{area:'',lead:'',objectives:''}},updatedAt:Date.now()};if(me)body.updatedBy=me;
+  try{await ref.set(body);grads.set(ref.id,body);render();openEditor(ref.id);const n=document.getElementById('f-name');if(n){n.select();}}
+  catch(e){toast(e&&e.code==='invalid_argument'?'Your access doesn’t allow adding graduates.':'Couldn’t add a graduate. Try again.');}}
+$('add').addEventListener('click',addGrad);
+$('tab-matrix').addEventListener('click',()=>{view='matrix';render();});
+$('tab-leads').addEventListener('click',()=>{view='leads';render();});
+let qT;$('q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{q=e.target.value.trim().toLowerCase();render();},120);});
+
+render();
+const SEED={"hoor-hussain": {"name": "Hoor Hussain", "order": 1, "certs": "Private cloud consultant certification", "interests": "Finance and controlling as primary; Signav… (text cut off in the sheet)", "availability": "", "notes": "", "rotations": {"r1": {"area": "ATG – 12 Jan", "lead": "Rui (after GTMKOM), Parvez (12 Jan back)", "objectives": "1. Learning on site how to be a consultant\n2. Engagement with the customer\n3. Learning how to make an impact"}, "r2": {"area": "AI Track – AIDW / Adoptions Plan / Hackathon / Webinars follow-ups / roadshows / HPI", "lead": "Ramandeep", "objectives": "1. Able to present/demo\n2. Update HPI\n3. Create AI adoption opportunities"}, "r3": {"area": "Finance", "lead": "Sithe", "objectives": ""}}}, "mohammed-alzaabi": {"name": "Mohammed Ebrahim Alzaabi", "order": 2, "certs": "Private cloud consultant certification\nFinance certification", "interests": "Finance – definitely", "availability": "", "notes": "", "rotations": {"r1": {"area": "AI Track – AIDW / Adoptions Plan / Hackathon / Webinars follow-ups / roadshows / HPI", "lead": "Ramandeep (4 Jan back)", "objectives": "1. Able to present/demo\n2. Update HPI\n3. Create AI adoption opportunities"}, "r2": {"area": "Finance", "lead": "Sithe", "objectives": ""}, "r3": {"area": "ATG", "lead": "Rui / Parvez", "objectives": "1. Learning on site how to be a consultant\n2. Engagement with the customer\n3. Learning how to make an impact"}}}, "abdulaziz-alzaabi": {"name": "Abdulaziz Alzaabi", "order": 3, "certs": "Private cloud consultant certification\nSAP Certified – Implementation Consultant – SAP Ariba Procurement", "interests": "Procurement (S/4?, SuccessFactors?), asset management and real estate?", "availability": "Leave 1–15 Jan, back at work 18 Jan", "notes": "", "rotations": {"r1": {"area": "ATG – on the customer site from 18 Jan", "lead": "Rui (after GTMKOM), Parvez (12 Jan back)", "objectives": "1. Learning on site how to be a consultant\n2. Engagement with the customer\n3. Learning how to make an impact"}, "r2": {"area": "Equinor", "lead": "Ramandeep", "objectives": ""}, "r3": {"area": "AI Track – AIDW / Adoptions Plan / Hackathon / Webinars follow-ups / roadshows / HPI", "lead": "Ramandeep", "objectives": "1. Able to present/demo\n2. Update HPI\n3. Create AI adoption opportunities"}}}, "hadef-almarri": {"name": "Hadef AlMarri", "order": 4, "certs": "Private cloud consultant certification\nBTP certification\nFollow-ups on J4C – MES", "interests": "Technical (Data, ABAP, BTP layers)", "availability": "", "notes": "", "rotations": {"r1": {"area": "Tech rotation @ Std Bank", "lead": "Stevan (?)", "objectives": "1. Able to run readiness checks and interpret them\n2. Std Bank customer engagement, landscape and maintenance"}, "r2": {"area": "ATG", "lead": "Rui / Parvez", "objectives": "1. Learning on site how to be a consultant\n2. Engagement with the customer\n3. Learning how to make an impact"}, "r3": {"area": "AI Track – AIDW / Adoptions Plan / Hackathon / Webinars follow-ups / roadshows / HPI", "lead": "Ramandeep", "objectives": "1. Able to present/demo\n2. Update HPI\n3. Create AI adoption opportunities"}}}, "mohamad-alshamsi": {"name": "Mohamad Alshamsi", "order": 5, "certs": "Private cloud consultant certification\nBDC certification\nBTP certification", "interests": "BDC (LK changed from SAC), Business AI & BTP (BAIP), and either Integration or Change Management", "availability": "Planned leave 11–22 Jan. Possibly another 3 days towards the end of February (TBC)", "notes": "", "rotations": {"r1": {"area": "Data / BDC – away in China for 2 weeks, 11 to 25 Jan", "lead": "Samantha (5 Jan back)", "objectives": "1. BDC strategy\n2. VAS delivery work – Dischem"}, "r2": {"area": "Tech rotation @ Std Bank", "lead": "Stevan", "objectives": ""}, "r3": {"area": "ATG", "lead": "Rui / Parvez", "objectives": "1. Learning on site how to be a consultant\n2. Engagement with the customer\n3. Learning how to make an impact"}}}, "reem": {"name": "Reem", "order": 6, "certs": "", "interests": "", "availability": "", "notes": "Row was cut off in the screenshot – details still to add.", "rotations": {"r1": {"area": "", "lead": "", "objectives": ""}, "r2": {"area": "", "lead": "", "objectives": ""}, "r3": {"area": "", "lead": "", "objectives": ""}}}};
+const LS='academy-rotations-v1';
+function loadStore(){try{const s=localStorage.getItem(LS);if(s)return JSON.parse(s);}catch(e){}return JSON.parse(JSON.stringify(SEED));}
+let store=loadStore();const subs=[];
+function mkSnap(){const docs=Object.entries(store).map(([id,d])=>({id,exists:true,data:()=>d,metadata:{fromCache:false}}));return{docs,size:docs.length,metadata:{fromCache:false}};}
+function persist(){let ok=true;try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){ok=false;}const s=mkSnap();subs.forEach(f=>f(s));if(!ok)toast('This browser is not keeping changes. Use Export to Excel before closing.');}
+function docRef(id){return{id,
+  set:async d=>{store[id]=JSON.parse(JSON.stringify(d));persist();},
+  update:async p=>{if(!store[id])throw{code:'invalid_argument'};store[id]=merge(JSON.parse(JSON.stringify(store[id])),JSON.parse(JSON.stringify(p)));persist();},
+  delete:async()=>{delete store[id];persist();}};}
+db={doc:p=>docRef(p.split('/')[1]),collection:()=>({doc:id=>docRef(id||('g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6))),
+  onSnapshot:f=>{subs.push(f);f(mkSnap());return()=>{};}})};
+db.collection('graduates').onSnapshot(snap=>{grads=new Map(snap.docs.map(d=>[d.id,d.data()]));loaded=true;render();syncEditor();});
+
+function csvCell(v){v=S(v);return '"'+v.replace(/"/g,'""')+'"';}
+function exportCsv(){
+  const head=['Graduate','Certifications','Interests','Leave and travel'];ROT.forEach(r=>head.push(r.label+' placement ('+r.when+')',r.label+' lead',r.label+' objectives'));head.push('Manager notes');
+  const lines=[head.map(csvCell).join(',')];
+  sorted().forEach(([,g])=>{const row=[g.name,g.certs,g.interests,g.availability];ROT.forEach(r=>{const x=rot(g,r.k);row.push(x.area,x.lead,x.objectives);});row.push(g.notes);lines.push(row.map(csvCell).join(','));});
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Academy Rotations '+new Date().toISOString().slice(0,10)+'.csv';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  toast('Exported. Open the file in Excel or upload it to Lists.');}
+let resetArmed=false,resetT;
+$('export').addEventListener('click',exportCsv);
+$('reset').addEventListener('click',()=>{const b=$('reset');if(!resetArmed){resetArmed=true;b.textContent='Click again to reset';resetT=setTimeout(()=>{resetArmed=false;b.textContent='Reset to original';},4000);return;}
+  clearTimeout(resetT);resetArmed=false;b.textContent='Reset to original';closeEditor();store=JSON.parse(JSON.stringify(SEED));persist();toast('Back to the original plan.');});
+setInterval(()=>{if(loaded&&!openId)render();},60000);
+</script>
+
+</body>
+</html>
